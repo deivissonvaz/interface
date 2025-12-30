@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Ofício de Solicitação de Esclarecimentos - PFPB</title>
+
+    <style>
+        /* ===============================
+           CONFIGURAÇÃO GERAL DE PÁGINA
+        ================================ */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            font-family: Calibri, Arial, sans-serif;
+            font-size: 12pt;
+            color: #000;
+        }
+
+        .pagina {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 20mm auto;
+            padding: 25mm 22mm;
+            background: #fff;
+            box-sizing: border-box;
+        }
+
+        /* ===============================
+           TEXTO E PARÁGRAFOS
+        ================================ */
+        p {
+            margin: 6pt 0;
+            line-height: 1.35;
+        }
+
+        .texto-esquerda {
+            text-align: left;
+        }
+
+        .texto-direita {
+            text-align: right;
+        }
+
+        .texto-centralizado {
+            text-align: center;
+        }
+
+        .texto-justificado {
+            text-align: justify;
+        }
+
+        .recuo-primeira-linha {
+            text-indent: 25mm;
+        }
+
+        .titulo-assunto {
+            margin: 20pt 0;
+            font-size: 13pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        /* ===============================
+           CABEÇALHO DO DESTINATÁRIO
+        ================================ */
+        .bloco-destinatario {
+            margin-bottom: 24pt;
+        }
+
+        .bloco-destinatario p {
+            margin: 0;
+        }
+
+        /* ===============================
+           TABELA DE OCORRÊNCIAS
+        ================================ */
+        table {
+            /* Novos Estilos */
+            font-family: Calibri, Arial, sans-serif;
+            font-size: 16px; /* Substitui o 11pt */
+            font-weight: 400;
+            margin-left: auto; /* Centralização */
+            margin-right: auto; /* Centralização */
+            text-align: start;
+        }
+
+        th, td {
+            border: 1.0pt solid #000;
+            padding: 6pt;
+            vertical-align: middle;
+            word-wrap: break-word;
+        }
+
+        th {
+            background-color: #e6e6e6;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        td.data {
+            width: 12%;
+            text-align: center;
+        }
+
+        td.autorizacao {
+            width: 24%;
+            text-align: center;
+        }
+
+        td.ocorrencias {
+            width: 44%;
+            text-align: center;
+        }
+
+        td.valor {
+            width: 20%;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        /* ===============================
+           CITAÇÃO / EXEMPLO
+        ================================ */
+        blockquote {
+            margin: 8pt 0 14pt 0;
+            text-align: center;
+            font-size: 9pt;
+        }
+
+        /* ===============================
+           CAIXAS DE ATENÇÃO
+        ================================ */
+        .caixa-atencao {
+        border: 0.8pt solid #000;
+        background-color: #fafafa;
+        padding: 10pt;
+        margin: 14pt 0;
+        font-size: 11pt;
+        color: #c00000; /* vermelho institucional */
+}
+
+        /* ===============================
+           ASSINATURA
+        ================================ */
+        .bloco-assinatura {
+            margin-top: 36pt;
+            text-align: center;
+        }
+
+        /* ===============================
+           LINKS (ESTILO DOCUMENTO)
+        ================================ */
+        a {
+            color: #000;
+            text-decoration: none;
+        }
+
+        /* ===============================
+           IMPRESSÃO
+        ================================ */
+        @media print {
+            body {
+                background: #fff;
+            }
+
+            .pagina {
+                margin: 0;
+                padding: 25mm 22mm;
+                box-shadow: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="pagina">
+
+    <!-- DESTINATÁRIO -->
+    <div class="bloco-destinatario">
+        <p class="texto-esquerda">Ao Senhor(a)</p>
+        <p class="texto-esquerda">Responsável legal da empresa</p>
+        <p class="texto-esquerda"><strong>{{ dados_empresa.razao_social }}</strong></p>
+        <p class="texto-esquerda">CNPJ: {{ dados_empresa.cnpj }}</p>
+        <p class="texto-esquerda">{{ dados_empresa.endereco_completo }}</p>
+        <p class="texto-esquerda">CEP: {{ dados_empresa.cep }} – {{ dados_empresa.municipio_uf }}</p>
+    </div>
+
+    <!-- ASSUNTO -->
+    <p class="titulo-assunto">
+        Assunto: Notificação para apresentação de esclarecimentos sobre os fatos averiguados.
+    </p>
+
+    <!-- CORPO -->
+    <p class="texto-justificado recuo-primeira-linha">Senhor(a),</p>
+
+    <p class="texto-justificado recuo-primeira-linha">
+        A Coordenação de Monitoramento e de Atendimento de Demandas de Órgãos Externos do Programa Farmácia Popular do Brasil (COMATEX/CGPFP/DAF/SCTIE/MS), após análise das Autorizações de Dispensação de Medicamentos e Correlatos (ADM), com base nos dados processados pelo Sistema Autorizador de Vendas do Programa Farmácia Popular do Brasil (PFPB), bem como nos documentos encaminhados por esta empresa em resposta ao Ofício nº <strong>{{ dados_oficio['numero_oficio'] }} </strong>({{ dados_oficio['referencia_SEI'] }}), informa que foram identificadas as seguintes ocorrências, conforme estabelecido na Portaria de Consolidação nº 5/2017:
+    </p>
+
+    <!-- TABELA -->
+    <table>
+        <thead>
+            <tr>
+                <th>DATAS</th>
+                <th>AUTORIZAÇÕES</th>
+                <th>OCORRÊNCIAS (Portaria de Consolidação nº 5/2017)</th>
+                <th>VALOR PAGO PELO MS</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in dados_autorizacoes %}
+            <tr>
+                <td class="data">{{ item['Data'] }}</td>
+                <td class="autorizacao">{{ item['Num. Autorização'] }}</td>
+                <td class="ocorrencias">{{ item['Ocorrências'] }}</td>
+                <td class="valor">{{ item['Valor pago pelo MS'] }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- ORIENTAÇÕES -->
+    <p class="texto-justificado recuo-primeira-linha">
+        Dessa forma, solicita-se o envio de esclarecimentos e documentos comprobatórios adicionais, organizados por número de autorização de venda, conforme a tabela acima. A documentação deve ser encaminhada em arquivo no <strong>formato PDF</strong>, contendo o maior número possível de autorizações por arquivo. Somente se o arquivo ultrapassar 50MB será permitida a divisão em mais de um arquivo, respeitando o mesmo limite de tamanho por arquivo.
+    </p>
+
+    <p class="texto-justificado recuo-primeira-linha">
+        A documentação deverá ser organizada por número da autorização e conter cópias legíveis dos respectivos documentos comprobatórios correspondentes, <strong>organizados de forma clara e sequencial dentro do arquivo</strong>.
+    </p>
+
+    <p class="texto-centralizado"><strong>Exemplo de organização:</strong></p>
+
+    <blockquote>
+        AUTORIZAÇÃO Nº 998.000.000.000.000 – Data: 27/06/2024
+    </blockquote>
+
+    <p class="texto-justificado recuo-primeira-linha">
+        Os documentos devem ser enviados <strong>exclusivamente</strong> por meio do <strong>Protocolo Digital</strong>, acessando o serviço: “Registrar junto ao Programa Farmácia Popular”:
+        https://www.gov.br/pt-br/servicos/registrar-junto-ao-programa-farmacia-popular
+    </p>
+
+    <p class="texto-justificado recuo-primeira-linha">
+        É obrigatório informar o número único do processo (NUP): <strong>{{ dados_empresa.nup_processo }}</strong> no momento da submissão da documentação.
+    </p>
+
+    <p class="texto-justificado recuo-primeira-linha">
+        Cada solicitação no Protocolo Digital permite o envio de até 19 arquivos, com tamanho máximo de 50MB por arquivo. Deve-se priorizar o agrupamento de autorizações por arquivo e somente abrir nova solicitação se ultrapassado esse limite.
+    </p>
+
+    <div class="caixa-atencao">
+        <strong>IMPORTANTE:</strong> A COMATEX informa que não são aceitos documentos entregues presencialmente, pelos Correios ou por e-mail. O Protocolo Digital é o único meio oficial de recebimento.
+    </div>
+
+    <p class="texto-justificado recuo-primeira-linha">
+        Para acessar o serviço, é necessário possuir uma conta no Acesso Único do Governo Federal, disponível gratuitamente em: https://acesso.gov.br.
+    </p>
+
+    <p class="texto-justificado recuo-primeira-linha">
+        Diante disso, a COMATEX/CGPFP notifica esta empresa para que, no prazo de <strong>15 (quinze) dias corridos</strong>, a contar do recebimento deste Ofício, apresente os esclarecimentos e a documentação solicitada, conforme as orientações acima.
+    </p>
+
+    <p class="texto-justificado recuo-primeira-linha">
+        Ressaltamos que o não atendimento no prazo estabelecido, ou o envio de informações incompletas ou inadequadas, caracteriza prática de irregularidade no âmbito do PFPB, nos termos do art. 38, §§ 2º e 3º, do Anexo LXXVII da Portaria de Consolidação nº 5/2017, podendo resultar na instauração de processo de apuração, aplicação de penalidades e eventual ressarcimento ao erário, conforme os arts. 39 e seguintes da referida norma.
+    </p>
+
+    <p class="texto-justificado recuo-primeira-linha">
+        Por fim, informa-se que esta notificação também foi encaminhada ao e-mail constante no cadastro do estabelecimento no Sistema Autorizador do Programa.
+    </p>
+
+    <!-- ENCERRAMENTO -->
+    <p class="texto-justificado">Atenciosamente,</p>
+
+    <div class="bloco-assinatura">
+        <p><strong>ANTONIO BONFIM</strong></p>
+        <p>Coordenador</p>
+    </div>
+
+    <div class="caixa-atencao">
+        A COMATEX/CGPFP não realiza contato telefônico com as farmácias credenciadas.
+        Toda comunicação oficial ocorre exclusivamente por ofício assinado via SEI
+        ou por e-mails institucionais com domínio “@saude.gov.br”.
+    </div>
+
+</div>
+</body>
+</html>

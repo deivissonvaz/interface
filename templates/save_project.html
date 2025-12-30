@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Salvar Projeto {{ project_id }}</title>
+</head>
+<body>
+    <h1>Opções de Salvamento do Projeto: {{ project_id }}</h1>
+
+    <form method="POST" action="{{ url_for('main.download_project_zip') }}">
+        <label for="download_name">Nome do Arquivo ZIP:</label>
+        <input type="text" 
+               id="download_name" 
+               name="download_name" 
+               value="{{ default_name }}" 
+               required>
+        
+        <p>Ao clicar em Baixar, seu navegador abrirá o diálogo padrão para escolher o local de salvamento.</p>
+        
+        <button type="submit">Baixar Projeto Agora</button>
+        <a href="{{ url_for('main.index') }}">Cancelar</a>
+    </form>
+</body>
+</html>
+{% endblock %}

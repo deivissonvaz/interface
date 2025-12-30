@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container mt-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8">
+      <div class="card shadow-lg">
+        <div class="card-header bg-primary text-white">
+          <h4 class="mb-0">
+            <i class="bi bi-plus-circle"></i> Criar Novo Projeto
+          </h4>
+        </div>
+        <div class="card-body p-5">
+          <p class="text-muted mb-4">
+            Preencha os dados abaixo para criar um novo projeto de processamento de autorizações.
+          </p>
+
+          <form method="POST" action="{{ url_for('main.new_project') }}" novalidate>
+
+            <!-- Nome do Projeto -->
+            <div class="mb-4">
+              <label for="project_name" class="form-label">
+                <strong>Nome do Projeto</strong>
+                <span class="text-danger">*</span>
+                <span class="text-muted small ms-2">(Um nome descritivo para identificar este projeto)</span>
+              </label>
+              <input type="text" class="form-control" id="project_name" name="project_name"
+                placeholder="Ex: Processo de Autorização - 2025" required>
+            </div>
+
+            <!-- NUP/SEI -->
+            <div class="mb-4">
+              <label for="nup_sei" class="form-label">
+                <strong>NUP/SEI do Processo</strong>
+                <span class="text-danger">*</span>
+                <span class="text-muted small ms-2">(Número único do processo no SEI)</span>
+              </label>
+              <input type="text" class="form-control" id="nup_sei" name="nup_sei" placeholder="Ex: 01234567890123456789"
+                required>
+            </div>
+
+            <!-- CNPJ -->
+            <div class="mb-4">
+              <label for="cnpj" class="form-label">
+                <strong>CNPJ da Empresa</strong>
+                <span class="text-danger">*</span>
+                <span class="text-muted small ms-2">(com ou sem formatação)</span>
+              </label>
+              <input type="text" class="form-control" id="cnpj" name="cnpj" placeholder="Ex: 12.345.678/0001-91"
+                inputmode="numeric" required onchange="buscarRazaoSocial()">
+            </div>
+
+            <!-- Razão Social (Apenas Leitura) -->
+            <div class="mb-4">
+              <label for="razao_social" class="form-label">
+                <strong>Razão Social</strong>
+                <span class="text-muted small ms-2">(preenchida automaticamente)</span>
+              </label>
+              <input type="text" class="form-control" id="razao_social" name="razao_social"
+                placeholder="Informe o CNPJ acima" readonly>
+            </div>
+
+            <!-- Botões de Ação -->
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+              <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-x-circle"></i> Cancelar
+              </a>
+              <button type="submit" class="btn btn-primary" id="submitBtn" disabled>
+                <i class="bi bi-check-circle"></i> Criar Projeto
+              </button>
+            </div>
+
+          </form>
+
+        </div>
+      </div>
+
+      <!-- Card de Informações -->
+      <div class="card mt-4 bg-light">
+        <div class="card-body">
+          <h6 class="card-title text-primary">
+            <i class="bi bi-info-circle"></i> Informações Importantes
+          </h6>
+          <ul class="mb-0">
+            <li>Os campos <strong>Nome do Projeto</strong>, <strong>NUP/SEI</strong> e <strong>CNPJ</strong> são
+              obrigatórios</li>
+            <li>A <strong>Razão Social</strong> será carregada automaticamente do banco de dados</li>
+            <li>O <strong>CNPJ</strong> será validado automaticamente</li>
+            <li>Você poderá adicionar documentos após criar o projeto</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  // Função para validar CNPJ com dígito verificador
+  function validarCNPJ(cnpj) {
+    // Remove caracteres não-dígitos
+    cnpj = cnpj.replace(/\D/g, '');
+
+    // Verifica se tem 14 dígitos
+    if (cnpj.length !== 14) return false;
+
+    // Rejeita CNPJs com todos os dígitos iguais
+    if (/^(\d)\1{13}$/.test(cnpj)) return false;
+
+    // Calcula primeiro dígito verificador
+    let seq = '5432987654321';
+    let soma = 0;
+    for (let i = 0; i < 12; i++) {
+      soma += parseInt(cnpj[i]) * parseInt(seq[i]);
+    }
+    let resto = soma % 11;
+    let dv1 = resto < 2 ? 0 : 11 - resto;
+
+    // Calcula segundo dígito verificador
+    seq = '6543298765432';
+    soma = 0;
+    for (let i = 0; i < 12; i++) {
+      soma += parseInt(cnpj[i]) * parseInt(seq[i]);
+    }
+    soma += dv1 * 2;
+    resto = soma % 11;
+    let dv2 = resto < 2 ? 0 : 11 - resto;
+
+    // Verifica se os dígitos verificadores batem
+    return parseInt(cnpj[12]) === dv1 && parseInt(cnpj[13]) === dv2;
+  }
+
+  function buscarRazaoSocial() {
+    const cnpj = document.getElementById('cnpj').value.trim();
+    const razaoSocialInput = document.getElementById('razao_social');
+    const cnpjInput = document.getElementById('cnpj');
+    const submitBtn = document.getElementById('submitBtn');
+
+    if (!cnpj) {
+      razaoSocialInput.value = '';
+      razaoSocialInput.placeholder = 'Informe o CNPJ acima';
+      razaoSocialInput.classList.remove('is-invalid');
+      cnpjInput.classList.remove('is-invalid');
+      submitBtn.disabled = true;
+      return;
+    }
+
+    // Apenas números
+    const cnpjLimpo = cnpj.replace(/\D/g, '');
+    if (cnpjLimpo.length !== 14) {
+      razaoSocialInput.value = '';
+      razaoSocialInput.placeholder = 'CNPJ inválido (14 dígitos)';
+      razaoSocialInput.classList.add('is-invalid');
+      cnpjInput.classList.add('is-invalid');
+      submitBtn.disabled = true;
+      return;
+    }
+
+    // Valida CNPJ com dígito verificador
+    if (!validarCNPJ(cnpjLimpo)) {
+      razaoSocialInput.value = '';
+      razaoSocialInput.placeholder = 'CNPJ inválido (dígito verificador)';
+      razaoSocialInput.classList.add('is-invalid');
+      cnpjInput.classList.add('is-invalid');
+      submitBtn.disabled = true;
+      return;
+    }
+
+    // CNPJ válido - limpa classe de erro
+    cnpjInput.classList.remove('is-invalid');
+
+    // Muda o placeholder para "Carregando..." apenas aqui
+    razaoSocialInput.placeholder = 'Carregando...';
+    razaoSocialInput.value = '';
+    razaoSocialInput.classList.remove('is-invalid');
+    submitBtn.disabled = true;
+
+    // Chamada AJAX para buscar a razão social
+    fetch('{{ url_for("main.buscar_razao_social") }}', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ cnpj: cnpjLimpo })
+    })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success && data.razao_social) {
+          razaoSocialInput.value = data.razao_social;
+          razaoSocialInput.placeholder = '';
+          razaoSocialInput.classList.remove('is-invalid');
+          submitBtn.disabled = false; // HABILITA o botão se sucesso
+        } else {
+          razaoSocialInput.value = 'Não encontrado';
+          razaoSocialInput.placeholder = '';
+          razaoSocialInput.classList.add('is-invalid');
+          submitBtn.disabled = true; // DESABILITA o botão se CNPJ não encontrado
+        }
+      })
+      .catch(error => {
+        console.error('Erro:', error);
+        razaoSocialInput.value = 'Erro ao carregar';
+        razaoSocialInput.placeholder = '';
+        razaoSocialInput.classList.add('is-invalid');
+        submitBtn.disabled = true; // DESABILITA o botão em caso de erro
+      });
+  }
+</script>
+
+{% endblock %}

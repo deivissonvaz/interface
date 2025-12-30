@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center mt-4">
+  <div class="col-md-6">
+    <h2> Configurações Globais do Modelo YOLO</h2>
+    <p class="mt-3">
+      Modelo atual carregado:
+      <strong>
+        {% if config.get("MODEL_PATH") %}
+          {# Exibe apenas o nome do arquivo se o caminho existir #}
+          {{ config["MODEL_PATH"].split('\\')[-1].split('/')[-1] }}
+          <span class="text-muted">({{ config["MODEL_PATH"] }})</span>
+        {% else %}
+          Não definido
+        {% endif %}
+      </strong>
+    </p>
+
+    <hr>
+
+    <form action="{{ url_for('configuracoes') }}" method="POST" enctype="multipart/form-data">
+      <div class="mb-3">
+        <label for="novo_modelo" class="form-label">
+          Selecione o arquivo do novo modelo (.pt, .pth, .onnx)
+        </label>
+        <input type="file" class="form-control" name="novo_modelo" id="novo_modelo" accept=".pt,.pth,.onnx" required>
+        <div class="form-text">O arquivo será salvo no diretório `modelos/` e se tornará o modelo padrão para todos os projetos.</div>
+      </div>
+      <button type="submit" class="btn btn-primary w-100">
+        <i class="fas fa-upload"></i> Enviar e Atualizar Modelo
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Script para redirecionar automaticamente para 'index' após o flash de sucesso
+  {% if get_flashed_messages() %}
+    setTimeout(() => {
+      // Redireciona de volta ao índice para mostrar o novo status
+      window.location.href = "{{ url_for('index') }}";
+    }, 1500); // 1.5 segundo
+  {% endif %}
+</script>
+{% endblock %}

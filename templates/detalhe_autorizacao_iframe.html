@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalhes da Autorização {{ nu_autorizacao }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        /* Estilos específicos para o iframe */
+        body {
+            font-size: 0.7rem;
+            padding: 0px;
+            background-color: #f8f9fa;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0, 0, 0, 0.3) transparent;
+        }
+
+        body::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        body::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        body::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 3px;
+        }
+
+        body::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        html {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0, 0, 0, 0.3) transparent;
+        }
+
+        html::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        html::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        html::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 3px;
+        }
+
+        html::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .header-box {
+            background-color: #e9ecef;
+            /* border-left: 4px solid #007bff; */
+            padding: 10px;
+            margin-bottom: 1px;
+            border-radius: 1px;
+        }
+
+        .detail-table th,
+        .detail-table td {
+            font-size: 0.7rem;
+            padding: 0.4rem;
+        }
+    </style>
+</head>
+
+<body class="overflow-x-hidden">
+
+    {% if error %}
+    <div class="alert alert-danger" role="alert">
+        {{ error }}
+    </div>
+    {% else %}
+
+    <div class="header-box">
+        <!-- <h5 class="mb-3 text-primary">
+            <i class="fas fa-info-circle"></i> Detalhes da Autorização: <strong>{{ dados_fixos['Num. Autorização']
+                }}</strong>
+        </h5> -->
+
+        <div class="row">
+            {% for chave, valor in dados_fixos.items() %}
+            <div class="col-4 col-md-4 col-lg-3 mb-2" style="font-size: 1rem;">
+                <p class="mb-1" style="line-height: 1.2rem;">
+                    <small class="text-muted">{{ chave }}:</small><br>
+                    <strong>
+                        {% if chave == 'Valor Total da Autorização' %}
+                        <span class="text-success">{{ valor }}</span>
+                        {% elif valor is none or valor == '' %}
+                        <span class="text-secondary">N/A</span>
+                        {% else %}
+                        {{ valor }}
+                        {% endif %}
+                    </strong>
+                </p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="px-2">
+
+        <h6 class="mt-3 mb-1 text-dark">
+            <i class="fas fa-pills"></i> Itens de Medicamento ({{ dados_detalhados|length }}
+            {% if dados_detalhados|length == 1 %}linha{% else %}linhas{% endif %})
+        </h6>
+
+        <div class="table-responsive">
+            <table class="table table-striped table-bordered detail-table">
+                <thead class="table-dark">
+                    <tr>
+                        <th>#</th>
+                        <th>Código Barra</th>
+                        <th>Princípio Ativo</th>
+                        <th>Medicamento</th>
+                        <th>Tipo</th>
+                        <th class="text-center">Qtd Sol.</th>
+                        <th class="text-center">Qtd Aut.</th>
+                        <th class="text-end">Valor MS (un.)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in dados_detalhados %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ item['Código Barra'] }}</td>
+                        <td>{{ item['Princípio Ativo'] }}</td>
+                        <td>{{ item['Medicamento'] }}</td>
+                        <td>{{ item['Tipo Medicamento'] }}</td>
+                        <td class="text-center">{{ item['Qtd Solicitada'] }}</td>
+                        <td class="text-center">{{ item['Qtd Autorizada'] }}</td>
+                        <td class="text-end">R$ {{ "%.2f"|format(item['Valor Pago pelo MS']|float) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% endif %}
+
+</body>
+
+</html>

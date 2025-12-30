@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-10 offset-md-1">
+        
+        <a href="{{ url_for('main.list_projects') }}" class="btn btn-outline-secondary btn-sm mb-3">
+            <i class="fa-solid fa-arrow-left"></i> Voltar para Lista de Projetos
+        </a>
+
+        <div class="card shadow-lg">
+            
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h3 class="mb-0">
+                    <i class="fa-solid fa-cube"></i> Projeto: {{ project.name }}
+                </h3>
+                
+                {% if session.project_id == project.name %}
+                    <span class="badge bg-success fs-6">
+                        <i class="fa-solid fa-check"></i> PROJETO ATIVO
+                    </span>
+                {% else %}
+                    <form method="POST" action="{{ url_for('main.set_active_project', project_id=project.name) }}">
+                        <button type="submit" class="btn btn-outline-light btn-sm">
+                            Abrir Projeto
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+
+            <div class="card-body">
+                
+                <h4 class="card-title mb-3">Detalhes e Status</h4>
+                <hr>
+
+                <dl class="row">
+                    <dt class="col-sm-4">Status Atual:</dt>
+                    <dd class="col-sm-8">
+                        {% if 'Erro' in project.status or 'inválido' in project.status %}
+                            <span class="badge bg-danger">{{ project.status }}</span>
+                        {% else %}
+                            <span class="badge bg-info">{{ project.status }}</span>
+                        {% endif %}
+                    </dd>
+
+                    <dt class="col-sm-4">Modelo de Classificação:</dt>
+                    <dd class="col-sm-8">{{ project.model_used }}</dd>
+
+                    <dt class="col-sm-4">ID do Projeto (Pasta):</dt>
+                    <dd class="col-sm-8"><code class="text-break">{{ project.name }}</code></dd>
+
+                    <dt class="col-sm-4">Caminho no Servidor:</dt>
+                    <dd class="col-sm-8"><small class="text-muted text-break">{{ project.path }}</small></dd>
+                </dl>
+                
+                <hr class="mt-4 mb-4">
+                
+                <div class="d-flex justify-content-start gap-2">
+                    
+                    {% if session.project_id == project.name %}
+                        <a href="{{ url_for('main.process_viewer_route') }}" class="btn btn-lg btn-success">
+                            <i class="fa-solid fa-eye"></i> Visualizar Processo
+                        </a>
+                    {% endif %}
+                    
+                    <div class="d-flex justify-content-start gap-2">
+
+                        {% if current_user.is_admin %}
+                        <button type="button" class="btn btn-danger btn-lg" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                            <i class="fa-solid fa-trash"></i> Excluir Projeto
+                        </button>
+                        {% endif %}
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="deleteModalLabel">Confirmação de Exclusão</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Você tem certeza que deseja **excluir permanentemente** o projeto "{{ project.name }}" e todos os seus dados? Esta ação não pode ser desfeita.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form method="POST" action="{{ url_for('main.delete_project_route', project_id=project.name) }}">
+                    <button type="submit" class="btn btn-danger">Sim, Excluir</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{% endblock %}

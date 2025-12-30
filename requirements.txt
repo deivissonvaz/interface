@@ -1,0 +1,10 @@
+fitz
+flask
+python-dotenv
+Pillow
+tqdm
+werkzeug
+pandas
+frontend
+tools
+oracledb

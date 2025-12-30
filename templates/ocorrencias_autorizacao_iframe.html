@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ocorrências - Autorização {{ nu_autorizacao }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-size: 0.8rem;
+            background-color: #f8f9fa;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .content-wrapper {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            padding-bottom: 280px;
+            /* Espaço para o footer fixo */
+        }
+
+        .content-wrapper::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .content-wrapper::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .content-wrapper::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 3px;
+        }
+
+        .content-wrapper::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .footer-fixed {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: #e9ecef;
+            border-top: 1px solid #ccc;
+            padding: 5px 10px;
+            box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            height: 50%;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0, 0, 0, 0.3) transparent;
+        }
+
+        .footer-fixed::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .footer-fixed::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .footer-fixed::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 3px;
+        }
+
+        .footer-fixed::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .list-box {
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            background-color: #fff;
+        }
+
+        .custom-input-group {
+            display: flex;
+        }
+
+        .custom-input-group input {
+            flex-grow: 1;
+        }
+
+        .list-group-item {
+            cursor: pointer;
+            /* Indica que o item é clicável */
+            padding: 0.35rem 0.75rem;
+            /* Ajuste para o tamanho da fonte menor */
+            font-size: 0.8rem;
+            transition: background-color 0.2s ease;
+        }
+
+        .list-group-item:hover {
+            background-color: #e9ecef;
+        }
+
+        /* Estilo para a caixa de texto que exibe o prefixo */
+        .input-group-text-sm {
+            font-size: 0.8rem;
+            padding: 0.25rem 0.5rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    {% if error %}
+    <div class="alert alert-danger" role="alert">
+        {{ error }}
+    </div>
+    {% else %}
+
+    <div class="content-wrapper">
+        <form method="POST" action="{{ url_for('main.ocorrencias_autorizacao_iframe', nu_autorizacao=nu_autorizacao) }}"
+            id="ocorrencias-form">
+            <input type="hidden" name="ocorrencias_selecionadas_final" id="ocorrencias_selecionadas_final">
+
+            <div class="row">
+                <div>
+                    <div>
+                        <label for="filtro-ocorrencia">Pesquisar</label> {# Rótulo movido para antes do input #}
+                        <input id="filtro-ocorrencia" class="filtro" placeholder="digite a ocorrência">
+                    </div>
+                    <div>
+                        <label class="form-label mb-1">Ocorrências Padrão Disponíveis (Duplo Clique para
+                            Selecionar):</label>
+                    </div>
+                    <div class="list-box">
+                        <ul class="list-group list-group-flush" id="ocorrencias_disponiveis">
+                            {% for op in opcoes_ocorrencias %}
+                            <li class="list-group-item user-select-none" data-value="{{ op }}"
+                                title="Clique duas vezes para selecionar.">{{ op }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+                </div>
+
+            <div class="mb-3 mt-3">
+                <label for="ocorrencia_customizada_input" class="form-label mb-1">Ocorrência Personalizada (Texto
+                    Livre):</label>
+                <div class="input-group custom-input-group">
+                    <input type="text" class="form-control form-control-sm" id="ocorrencia_customizada_input"
+                        placeholder="Descreva aqui sua observação...">
+                    <button class="btn btn-primary btn-sm" type="button" id="btn_adicionar_customizada">
+                        <i class="fas fa-plus"></i> Add
+                    </button>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="ocorrencia_intercambialidade_input" class="form-label mb-1 d-block">
+                    Ocorrência de Intercambiabilidade:
+                    <span class="input-group-text input-group-text-sm d-inline-block mt-1"
+                        id="intercambialidade-prefix">Intercambialidade incorreta do medicamento
+                    </span>
+                </label>
+
+                <div class="input-group custom-input-group">
+                    <input type="text" class="form-control form-control-sm" id="ocorrencia_intercambialidade_input"
+                        placeholder="Nome do Medicamento/Princípio Ativo/Motivo">
+                    <button class="btn btn-warning btn-sm" type="button" id="btn_adicionar_intercambialidade">
+                        <i class="fas fa-plus"></i> Add
+                    </button>
+                </div>
+
+                <small class="form-text text-muted">A parte fixa será adicionada automaticamente ao salvar.</small>
+            </div>
+        </form>
+    </div>
+
+    <div class="footer-fixed">
+        <div class="mb-3 d-none">
+            <label class="form-label mb-1">Visualização das Ocorrências Selecionadas:</label>
+            <label for="ocorrencias_visualizacao"></label>
+            <textarea id="ocorrencias_visualizacao" class="form-control form-control-sm" rows="3" readonly
+                style="background-color: #e9ecef;">Nenhuma ocorrência selecionada.
+            </textarea>
+        </div>
+        <div>
+            <label class="form-label mb-1">Ocorrências Selecionadas (Duplo Clique para Remover):</label>
+            <div class="list-box">
+                <ul class="list-group list-group-flush" id="ocorrencias_selecionadas"
+                    style="height: 120px; overflow-y: auto;">
+                </ul>
+            </div>
+        </div>
+
+        <button type="submit" form="ocorrencias-form" class="btn btn-success btn-sm w-100">
+            💾 Salvar Ocorrências
+        </button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const inputFiltro = document.getElementById('filtro-ocorrencia'); // 📌 NOVO
+            const listaDisponiveis = document.getElementById('ocorrencias_disponiveis');
+            const listaSelecionadas = document.getElementById('ocorrencias_selecionadas');
+            const itensListaDisponiveis = listaDisponiveis.getElementsByTagName('li'); // 📌 NOVO
+
+            // Customizada (Texto Livre)
+            const customInput = document.getElementById('ocorrencia_customizada_input');
+            const btnAdicionarCustomizada = document.getElementById('btn_adicionar_customizada');
+
+            // ✨ Intercambiabilidade (Texto Fixo + Livre)
+            const intercambialidadeInput = document.getElementById('ocorrencia_intercambialidade_input');
+            const btnAdicionarIntercambialidade = document.getElementById('btn_adicionar_intercambialidade');
+            const intercambialidadePrefix = document.getElementById('intercambialidade-prefix').textContent.trim();
+
+            const visualizacao = document.getElementById('ocorrencias_visualizacao');
+            const form = document.getElementById('ocorrencias-form');
+            const inputFinal = document.getElementById('ocorrencias_selecionadas_final');
+
+            // 🚀 ARMAZENA A ORDEM ORIGINAL DAS OCORRÊNCIAS DISPONÍVEIS
+            const ordemOriginal = Array.from(listaDisponiveis.children).map(item => item.getAttribute('data-value'));
+
+            // 🚀 CARREGAR OCORRÊNCIAS JÁ SALVAS NO CSV
+            // O valor de 'ocorrencias_salvas' é injetado pelo Jinja/Python
+            const ocorrenciasSalvas = JSON.parse('{{ ocorrencias_salvas | tojson | safe }}');
+
+            // Adiciona as ocorrências já salvas à lista de selecionadas
+            ocorrenciasSalvas?.forEach(ocorrencia => {
+                const itemDisponivel = Array.from(listaDisponiveis.children).find(
+                    item => item.getAttribute('data-value') === ocorrencia
+                );
+                if (itemDisponivel) {
+                    // Chama a função de mover, mas com 'call' pois 'moverParaSelecionadas' usa 'this'
+                    moverParaSelecionadas.call(itemDisponivel);
+                }
+            });
+
+            /**
+             * Adiciona um item à lista de selecionadas e atualiza a visualização.
+             */
+            function adicionarOcorrenciaSelecionada(valor, textoExibicao, tipo) {
+                // ... (Lógica de validação de duplicidade e criação do LI) ...
+
+                // Verifica duplicidade apenas para ocorrências padrão
+                if (tipo === 'padrao') {
+                    const itensSelecionados = Array.from(listaSelecionadas.children).map(li => li.getAttribute('data-valor'));
+                    if (itensSelecionados.includes(valor)) {
+                        return; // Não adiciona se já estiver na lista
+                    }
+                }
+
+                const novoItem = document.createElement('li');
+                novoItem.className = 'list-group-item user-select-none';
+                novoItem.setAttribute('data-valor', valor); // O valor que o Python vai ler
+                novoItem.setAttribute('data-tipo', tipo);
+                novoItem.textContent = textoExibicao;
+                novoItem.title = 'Clique duas vezes para remover.';
+
+                novoItem.addEventListener('dblclick', function () {
+                    listaSelecionadas.removeChild(this);
+
+                    // Se for padrão, devolve para a lista de disponíveis
+                    if (tipo === 'padrao') {
+                        const itemOriginal = document.createElement('li');
+                        itemOriginal.className = 'list-group-item user-select-none';
+                        itemOriginal.setAttribute('data-value', valor);
+                        itemOriginal.textContent = valor;
+                        itemOriginal.title = 'Clique duas vezes para selecionar.';
+                        // Reanexa o evento de duplo clique
+                        itemOriginal.addEventListener('dblclick', moverParaSelecionadas);
+
+                        // 🎯 Lógica para reinserir o item na posição correta (ordenação)
+                        const posicaoOriginal = ordemOriginal.indexOf(valor);
+                        const itensAtuais = Array.from(listaDisponiveis.children);
+                        let itemAnterior = null;
+
+                        // Encontra o item anterior na ordem original que ainda está visível
+                        for (let i = posicaoOriginal - 1; i >= 0; i--) {
+                            const itemTemp = itensAtuais.find(item => item.getAttribute('data-value') === ordemOriginal[i]);
+                            if (itemTemp) {
+                                itemAnterior = itemTemp;
+                                break;
+                            }
+                        }
+
+                        // Insere após o item anterior (ou no início se não houver anterior)
+                        if (itemAnterior) {
+                            itemAnterior.insertAdjacentElement('afterend', itemOriginal);
+                        } else {
+                            listaDisponiveis.insertBefore(itemOriginal, listaDisponiveis.firstChild);
+                        }
+
+                        // Após reinserir, aplica o filtro, caso o campo de pesquisa não esteja vazio
+                        if (inputFiltro.value.trim() !== '') {
+                             filtrarOcorrencias(inputFiltro.value.trim()); // 📌 Chama a filtragem
+                        }
+                    }
+
+                    updateVisualizacaoEInputFinal();
+                });
+
+                listaSelecionadas.appendChild(novoItem);
+                updateVisualizacaoEInputFinal();
+            }
+
+            /**
+             * Move um item da lista de disponíveis para a lista de selecionadas.
+             */
+            function moverParaSelecionadas() {
+                const valor = this.getAttribute('data-value');
+
+                // ✋ Validação: Sem ocorrências vs. Outras ocorrências
+                const temSemOcorrencias = Array.from(listaSelecionadas.children).some(
+                    li => li.getAttribute('data-valor') === 'Sem ocorrências'
+                );
+                if (temSemOcorrencias && valor !== 'Sem ocorrências') {
+                    alert('⚠️ Não é permitido adicionar ocorrências quando "Sem ocorrências" já está selecionada.');
+                    return;
+                }
+                const temOutrasOcorrencias = Array.from(listaSelecionadas.children).length > 0;
+                if (valor === 'Sem ocorrências' && temOutrasOcorrencias) {
+                    alert('⚠️ "Sem ocorrências" não pode ser adicionada quando há outras ocorrências selecionadas.');
+                    return;
+                }
+
+                // Apenas agora remove do disponíveis (após validação passar)
+                adicionarOcorrenciaSelecionada(valor, valor, 'padrao'); // Valor e Exibição são iguais
+                listaDisponiveis.removeChild(this);
+                // Não precisa chamar a filtragem aqui, pois a remoção já atualiza o DOM.
+            }
+
+            // Adiciona o evento de duplo clique aos itens iniciais disponíveis
+            Array.from(listaDisponiveis.children).forEach(item => {
+                item.addEventListener('dblclick', moverParaSelecionadas);
+            });
+
+            // 🎯 INÍCIO DA LÓGICA DE FILTRAGEM (Solicitada) 🎯
+            /**
+             * Filtra os itens da lista de disponíveis com base no valor do campo de input.
+             */
+            function filtrarOcorrencias() {
+                // Obtém o valor do input e normaliza para busca (case-insensitive e sem espaços extras)
+                const termoBusca = inputFiltro.value.toLowerCase().trim();
+
+                // Itera sobre cada item da lista (<li>)
+                for (let i = 0; i < itensListaDisponiveis.length; i++) {
+                    const item = itensListaDisponiveis[i];
+                    // Obtém o texto completo do item
+                    const textoItem = item.textContent.toLowerCase();
+
+                    // Verifica se o texto do item inclui o termo de busca
+                    if (termoBusca === '' || textoItem.includes(termoBusca)) {
+                        // Exibe o item
+                        item.style.display = 'list-item'; // Garante que é exibido corretamente
+                    } else {
+                        // Oculta o item
+                        item.style.display = 'none';
+                    }
+                }
+            }
+
+            // Adiciona o Listener de Eventos para o campo de input
+            if (inputFiltro) {
+                inputFiltro.addEventListener('input', filtrarOcorrencias);
+            }
+            // 🎯 FIM DA LÓGICA DE FILTRAGEM 🎯
+
+
+            // 1. Evento do botão "Add" para a CUSTOMIZADA
+            btnAdicionarCustomizada.addEventListener('click', function () {
+                const textoLivre = customInput.value.trim();
+                if (textoLivre) {
+                    // ✋ Validação ANTES de adicionar customizada
+                    const temSemOcorrencias = Array.from(listaSelecionadas.children).some(
+                        li => li.getAttribute('data-valor') === 'Sem ocorrências'
+                    );
+                    if (temSemOcorrencias) {
+                        alert('⚠️ Não é permitido adicionar ocorrências quando "Sem ocorrências" já está selecionada.');
+                        return;
+                    }
+
+                    const valorFinal = `${textoLivre}`;
+                    const textoExibicao = `${textoLivre}`;
+                    adicionarOcorrenciaSelecionada(valorFinal, textoExibicao, 'customizada');
+                    customInput.value = ''; // Limpa o campo
+                }
+            });
+
+            // Permite adicionar CUSTOMIZADA com a tecla Enter
+            customInput.addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    btnAdicionarCustomizada.click();
+                }
+            });
+
+            // ✨ 2. Evento do botão "Add" para a INTERCAMBIABILIDADE
+            btnAdicionarIntercambialidade.addEventListener('click', function () {
+                const textoLivre = intercambialidadeInput.value.trim();
+                if (textoLivre) {
+                    // ✋ Validação ANTES de adicionar intercambiabilidade
+                    const temSemOcorrencias = Array.from(listaSelecionadas.children).some(
+                        li => li.getAttribute('data-valor') === 'Sem ocorrências'
+                    );
+                    if (temSemOcorrencias) {
+                        alert('⚠️ Não é permitido adicionar ocorrências quando "Sem ocorrências" já está selecionada.');
+                        return;
+                    }
+
+                    // Monta o valor final e de exibição (ex: "Intercambialidade incorreta do medicamento Losartana")
+                    const valorFinal = `${intercambialidadePrefix} ${textoLivre}`;
+                    const textoExibicao = valorFinal; // Texto de exibição é o mesmo que o valor final
+
+                    adicionarOcorrenciaSelecionada(valorFinal, textoExibicao, 'intercambialidade');
+                    intercambialidadeInput.value = ''; // Limpa o campo
+                }
+            });
+
+            // Permite adicionar INTERCAMBIABILIDADE com a tecla Enter
+            intercambialidadeInput.addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    btnAdicionarIntercambialidade.click();
+                }
+            });
+
+
+            /**
+             * Atualiza o textarea de visualização e o campo input oculto final.
+             */
+            function updateVisualizacaoEInputFinal() {
+                const todosItensSelecionados = Array.from(listaSelecionadas.children).map(li => {
+                    return {
+                        valor: li.getAttribute('data-valor'),
+                        textoVisualizacao: li.textContent
+                    };
+                });
+
+                if (todosItensSelecionados.length === 0) {
+                    visualizacao.value = "Nenhuma ocorrência selecionada.";
+                    inputFinal.value = ""; // Limpa o campo que será enviado
+                } else {
+                    // Atualiza o campo de visualização (com quebras de linha)
+                    visualizacao.value = todosItensSelecionados.map(item => item.textoVisualizacao).join(';\n');
+
+                    // Atualiza o campo input oculto para salvamento no formato 'Valor1|||Valor2|||Valor3'
+                    inputFinal.value = todosItensSelecionados.map(item => item.valor).join('|||');
+                }
+            }
+
+            // 🚀 Chama updateVisualizacaoEInputFinal após carregar as ocorrências salvas (se houver)
+            if (ocorrenciasSalvas && ocorrenciasSalvas.length > 0) {
+                updateVisualizacaoEInputFinal();
+            }
+
+            // Evento de submissão do formulário: garante que o campo final está preenchido
+            form.addEventListener('submit', function (e) {
+                e.preventDefault(); // Previne o submit padrão
+                updateVisualizacaoEInputFinal();
+
+                // Prepara os dados do formulário
+                const formData = new FormData(form);
+                const nuAutorizacao = "{{ nu_autorizacao }}";
+
+                // Conta o número de ocorrências selecionadas
+                const ocorrenciasInput = document.getElementById('ocorrencias_selecionadas_final');
+                const ocorrenciasStr = ocorrenciasInput.value;
+                let numOcorrencias = 0;
+                if (ocorrenciasStr && ocorrenciasStr.trim()) {
+                    numOcorrencias = ocorrenciasStr.split('|||').length;
+                }
+
+                // Realiza a requisição POST via Fetch
+                fetch(form.action, {
+                    method: 'POST',
+                    body: formData
+                })
+                    .then(response => {
+                        if (response.ok) {
+                            // ✅ Salvo com sucesso - Atualiza o DOM da página pai
+                            const mainWindow = window.parent;
+
+                            // Chama a função global da página pai para marcar como concluída
+                            if (mainWindow.marcarAutorizacaoComoConcluida) {
+                                mainWindow.marcarAutorizacaoComoConcluida(nuAutorizacao, numOcorrencias);
+                            }
+
+                            // Mostra feedback visual de sucesso
+                            const alertDiv = document.createElement('div');
+                            alertDiv.className = 'alert alert-success alert-dismissible fade show';
+                            alertDiv.role = 'alert';
+                            alertDiv.innerHTML = `
+                            <strong>✓ Sucesso!</strong> Ocorrências salvas com sucesso.
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        `;
+
+                            // Insere o alerta acima do formulário
+                            form.parentNode.insertBefore(alertDiv, form);
+
+                            // Remove o alerta após 3 segundos
+                            setTimeout(() => {
+                                alertDiv.remove();
+                            }, 3000);
+                        } else {
+                            alert('Erro ao salvar as ocorrências. Tente novamente.');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Erro:', error);
+                        alert('Erro ao salvar as ocorrências.');
+                    });
+            });
+
+
+            updateVisualizacaoEInputFinal();
+        });
+    </script>
+
+    {% endif %}
+</body>
+
+</html>

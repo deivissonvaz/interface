@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+
+<div class="d-flex w-100 row">
+    <div class="col-lg-7" style="max-height: 90vh;">
+        {% block imagens_autorizacao %}{% endblock %}
+    </div>
+    <div class="col-lg-5">
+
+        {% block detalhes_autorizacao %}{% endblock %}
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+{{ super() }}
+<script>
+    // Variáveis globais
+    let detailIframe, ocorrenciasIframe;
+
+    // Função para carregar os detalhes no iframe (Dados Detalhados)
+    function updateDetailIframe(authId) {
+        // Rota anterior: visualizar_autorizacao_iframe
+        const url = "{{ url_for('main.visualizar_autorizacao_iframe', nu_autorizacao=0) }}".replace('0', authId);
+        detailIframe.src = url;
+    }
+
+    // Função para carregar o Dual List Box de Ocorrências
+    function updateOcorrenciasIframe(authId) {
+        // Rota nova: ocorrencias_autorizacao_iframe
+        const url = "{{ url_for('main.ocorrencias_autorizacao_iframe', nu_autorizacao=0) }}".replace('0', authId);
+        ocorrenciasIframe.src = url;
+    }
+
+    // Função para marcar a autorização negativa como selecionada
+    function marcarNegativaComoSelecionada(authId) {
+        // Remove a classe active de todos os items
+        document.querySelectorAll('.list-group-item').forEach(item => {
+            item.classList.remove('active-neg');
+        });
+        // Adiciona a classe active ao item selecionado
+        const selectedItem = document.querySelector(`.list-group-item[data-auth-id="${authId}"]`);
+        if (selectedItem) {
+            selectedItem.classList.add('active-neg');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        detailIframe = document.getElementById('auth-detail-iframe');
+        // NOVO: Seleciona o iframe de Ocorrências
+        ocorrenciasIframe = document.getElementById('ocorrencias-iframe');
+        const authButtons = document.querySelectorAll('.auth-button');
+
+        // 1. Adiciona o listener para atualizar AMBOS os iframes quando o botão do acordeão for clicado
+        authButtons.forEach(button => {
+            button.addEventListener('click', function () {
+                const authId = this.getAttribute('data-auth-id');
+                updateDetailIframe(authId);
+                updateOcorrenciasIframe(authId); // Carrega o iframe de ocorrências
+            });
+        });
+
+        // 2. Carrega a primeira autorização (que está aberta por padrão) ao iniciar a página
+        // Como a ordem no HTML mudou para decrescente, o primeiro botão continua sendo o que tem mais páginas.
+        const firstAuthId = authButtons.length > 0 ? authButtons[0].getAttribute('data-auth-id') : null;
+        if (firstAuthId) {
+            updateDetailIframe(firstAuthId);
+            updateOcorrenciasIframe(firstAuthId); // Carrega o iframe de ocorrências inicial
+        } else {
+            // Texto padrão se não houver autorizações
+            detailIframe.src = 'about:blank';
+            detailIframe.contentWindow.document.write('<div style="text-align: center; padding: 20px; color: #6c757d;">Nenhuma autorização para visualizar.</div>');
+
+            // Texto padrão para o iframe de Ocorrências
+            ocorrenciasIframe.src = 'about:blank';
+            ocorrenciasIframe.contentWindow.document.write('<div style="text-align: center; padding: 20px; color: #6c757d;">Selecione uma autorização para registrar ocorrências.</div>');
+        }
+    });
+</script>
+{% endblock %}

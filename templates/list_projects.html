@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-10 offset-md-1">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="fa-solid fa-folder-open"></i> Carregar Projeto Existente</h4>
+            </div>
+            <div class="card-body">
+
+                {% if projects %}
+                <p class="text-muted">Clique em um projeto para visualizar os detalhes e carregá-lo.</p>
+                <div class="list-group">
+                    {% for project in projects %}
+
+                    <a href="{{ url_for('main.show_project', project_name=project.id) }}"
+                        class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between align-items-center">
+                            <div>
+                                <h5 class="mb-1">
+                                    {{ project.name }}
+                                    {% if session.project_id == project.id %}
+                                    <span class="badge bg-success ms-2">ATIVO</span>
+                                    {% endif %}
+                                </h5>
+                                <div class="ms-1">
+                                    <small class="text-muted d-block">
+                                        <strong>ID:</strong>{{ project.id }}
+                                    </small>
+                                    <small class="text-muted d-block">
+                                        <strong>CNPJ:</strong> {{ project.cnpj }}
+                                    </small>
+                                    <small class="text-muted d-block mb-1">
+                                        <strong>NUP SEI:</strong> {{ project.nup_sei }}
+                                    </small>
+                                </div>
+                            </div>
+                            <small class="text-muted text-end">
+                                {{ project.status }}
+                            </small>
+                        </div>
+
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="alert alert-info" role="alert">
+                    <i class="fa-solid fa-circle-info"></i> Nenhum projeto de processamento encontrado na pasta
+                    <code>projects/</code>.
+                </div>
+                <a href="{{ url_for('main.new_project') }}" class="btn btn-primary">
+                    <i class="fa-solid fa-plus"></i> Iniciar Novo Projeto
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

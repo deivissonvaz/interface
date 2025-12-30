@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">Visualizador do Processo (ID: {{ project_id }})</h1>
+        <p class="lead">Interface para visualização de documentos, detecção e classificação de objetos.</p>
+
+        <a href="{{ url_for('main.show_project', project_name=project_id) }}" class="btn btn-outline-secondary mb-3">
+            <i class="fa-solid fa-arrow-left"></i> Voltar para Detalhes
+        </a>
+
+        
+        <div class="card p-4">
+            <h4>Área de Trabalho (Visualização e Revisão)</h4>
+            <p>Conteúdo de visualização do seu projeto de detecção de objetos será inserido aqui.</p>
+        </div>
+        
+    </div>
+</div>
+{% endblock %}

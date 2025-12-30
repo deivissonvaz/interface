@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2><i class="fas fa-history"></i> Log de Auditoria do Sistema</h2>
+    <p class="text-muted">Acesso restrito a administradores. Mostrando {{ logs.total }} registros.</p>
+
+    {# Formulário de Filtro #}
+    <div class="card mb-4 p-3 bg-light">
+        <form method="GET" action="{{ url_for('admin.view_logs') }}" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                {{ form.user_email.label(class="form-label") }}
+                {# O value é importante para manter o filtro após o submit #}
+                {{ form.user_email(class="form-control", value=request.args.get('user_email', '')) }}
+            </div>
+            <div class="col-md-4">
+                {{ form.action_type.label(class="form-label") }}
+                {# O valor selecionado é mantido automaticamente pelo Flask-WTF #}
+                {{ form.action_type(class="form-select") }}
+            </div>
+            <div class="col-md-2">
+                {{ form.submit(class="btn btn-primary w-100") }}
+            </div>
+            <div class="col-md-2">
+                <a href="{{ url_for('admin.view_logs') }}" class="btn btn-outline-secondary w-100">Limpar Filtros</a>
+            </div>
+        </form>
+    </div>
+
+    {# Tabela de Logs #}
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>Data/Hora</th>
+                    <th>Nível</th> <th>Ação</th>
+                    <th>Usuário (Email)</th>
+                    <th>Recurso</th>
+                    <th>IP</th> <th>Detalhes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs.items %}
+                <tr>
+                    <td>{{ log.timestamp.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+
+                    {# Novo: Usa cores para destacar o nível do log #}
+                    <td>
+                        {% set badge_class = 'primary' if log.level == 'INFO' else 'warning' if log.level == 'WARNING' else 'danger' %}
+                        <span class="badge bg-{{ badge_class }}">{{ log.level }}</span>
+                    </td>
+
+                    <td><span class="badge bg-secondary">{{ log.action }}</span></td>
+                    <td>{{ log.user.email if log.user else 'Sistema/Anônimo' }}</td>
+                    <td>{{ log.resource if log.resource else '-' }}</td>
+                    <td>{{ log.ip_address if log.ip_address else '-' }}</td> <td><pre style="white-space: pre-wrap; margin: 0; font-size: 0.85em;">{{ log.details if log.details else '-' }}</pre></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {# Controles de Paginação (Mantido, mas ajustado para passar todos os filtros) #}
+    <nav aria-label="Navegação de Logs">
+        <ul class="pagination justify-content-center">
+            {# Define os argumentos para a URL, mantendo todos os filtros #}
+            {% set args = {'user_email': form.user_email.data, 'action_type': form.action_type.data} %}
+
+            {# Link para a página anterior #}
+            <li class="page-item {{ 'disabled' if not logs.has_prev }}">
+                <a class="page-link" href="{{ url_for('admin.view_logs', page=logs.prev_num, **args) }}" aria-label="Anterior">
+                    <span aria-hidden="true">&laquo;</span>
+                </a>
+            </li>
+
+            {# Exibe a página atual e vizinhas #}
+            {% for p in logs.iter_pages() %}
+                {% if p %}
+                    {% if p == logs.page %}
+                        <li class="page-item active"><a class="page-link" href="#">{{ p }}</a></li>
+                    {% else %}
+                        <li class="page-item"><a class="page-link" href="{{ url_for('admin.view_logs', page=p, **args) }}">{{ p }}</a></li>
+                    {% endif %}
+                {% else %}
+                    <li class="page-item disabled"><a class="page-link" href="#">...</a></li>
+                {% endif %}
+            {% endfor %}
+
+            {# Link para a próxima página #}
+            <li class="page-item {{ 'disabled' if not logs.has_next }}">
+                <a class="page-link" href="{{ url_for('admin.view_logs', page=logs.next_num, **args) }}" aria-label="Próxima">
+                    <span aria-hidden="true">&raquo;</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+</div>
+{% endblock %}

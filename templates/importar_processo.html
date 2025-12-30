@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="px-5">
+
+  <div class="row mt-4">
+    <div class="col-12">
+      <h2> Importar e Processar Documentos do Projeto</h2>
+      <p class="text-muted">Passo 1: Carregue os documentos. Passo 2: Inicie o processamento.</p>
+      <hr>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-md-6 mb-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-primary text-white">
+          <h5>1. Carregar PDFs do Processo</h5>
+        </div>
+        <div class="card-body">
+          <form action="{{ url_for('main.selecionar_pasta_pdf') }}" method="post" enctype="multipart/form-data">
+            <p class="text-muted small">Os arquivos PDF selecionados serão carregados para o projeto atual.</p>
+
+            <label for="pdfs_processo" class="form-label">Selecionar Múltiplos PDFs</label>
+            <input type="file" name="pasta_pdf" multiple id="pdfs_processo" class="form-control"
+              accept="application/pdf" required>
+            <button type="submit" class="btn btn-primary mt-3 w-100">
+              <i class="fas fa-upload"></i> Carregar PDF's
+            </button>
+          </form>
+
+          {% if pasta_selecionada %}
+          <div class="mt-3 alert alert-info py-2">
+            <strong>Arquivos carregados.</strong> Total: {{ pdfs_importados|length }}
+          </div>
+
+          {% if pdfs_importados %}
+          <h6 class="mt-3">Arquivos no Projeto:</h6>
+          <div style="max-height: 150px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; background: #f9f9f9;">
+            <ul class="list-unstyled mb-0 small">
+              {% for p in pdfs_importados %}
+              <li>{{ p }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-secondary text-white">
+          <h5>2. Carregar Ofício (Opcional)</h5>
+        </div>
+        <div class="card-body">
+          <p class="text-muted small">O ofício é usado para extrair uma lista de números de autorização como referência.
+          </p>
+          <form action="{{ url_for('main.upload_oficio') }}" method="post" enctype="multipart/form-data">
+            <label for="oficio_file" class="form-label">Selecionar Ofício (PDF)</label>
+            <input type="file" name="oficio_pdf" id="oficio_file" class="form-control" accept="application/pdf">
+            <button type="submit" class="btn btn-secondary mt-3 w-100">
+              <i class="fas fa-file-upload"></i> Carregar Ofício
+            </button>
+          </form>
+
+          {% if oficio_selecionado %}
+          <div class="mt-3 alert alert-success py-2">
+            Ofício carregado: <strong>{{ oficio_selecionado }}</strong>
+          </div>
+          {% else %}
+          <div class="mt-3 alert alert-light py-2">Nenhum ofício carregado.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr>
+
+  <div class="row mt-4">
+    <div class="col-12">
+      <div class="card shadow">
+        <div class="card-body">
+          <h5>3. Iniciar Processamento e Conversão</h5>
+          <p>Esta etapa mescla os PDFs, converte em imagens, mapeia autorizações e consulta dados no banco.</p>
+          <form action="{{ url_for('main.import_pdf') }}" method="post" id="importForm">
+            <button type="submit" class="btn btn-success btn-lg w-100" id="startButton" {% if not pdfs_importados
+              %}disabled{% endif %}>
+              <i class="fas fa-play"></i> Iniciar Importação e Conversão
+            </button>
+          </form>
+
+          <div class="mt-4">
+            <h5 class="mb-2">Status do Processamento:</h5>
+            <div class="progress" style="height: 30px;">
+              <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"
+                style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                0%
+              </div>
+            </div>
+            <p id="progress_display" class="fw-bold mt-2 text-primary">Aguardando início...</p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="processingModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-labelledby="processingModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body text-center py-5">
+        <div class="spinner-border text-success" role="status" style="width: 3rem; height: 3rem;">
+          <span class="visually-hidden">Processando...</span>
+        </div>
+        <h4 class="mt-3" id="processingModalLabel">Processando Documentos...</h4>
+        <p class="text-muted">Aguarde, por favor. Esta janela será fechada automaticamente.</p>
+        <p class="mt-3 small" id="modal_progress_display"></p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('importForm');
+    const startButton = document.getElementById('startButton');
+    const progressDisplay = document.getElementById('progress_display');
+    const progressBar = document.getElementById('progressBar');
+
+    // Novas referências para o modal
+    const processingModal = new bootstrap.Modal(document.getElementById('processingModal'), {
+        backdrop: 'static',
+        keyboard: false
+    });
+    const modalProgressDisplay = document.getElementById('modal_progress_display');
+
+    let evtSource = null;
+
+    // Função para mostrar o modal e bloquear a tela
+    function showBlocker() {
+        processingModal.show();
+    }
+
+    // Função para esconder o modal
+    function hideBlocker() {
+        processingModal.hide();
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault(); // Impede o envio imediato para configurar o SSE
+
+      if (startButton.disabled) return;
+
+      // BLOQUEIO: Mostra o overlay antes de tudo
+      showBlocker();
+
+      // UI Inicial
+      startButton.disabled = true;
+      startButton.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processando...';
+      progressBar.style.width = '1%';
+      progressDisplay.textContent = "Conectando ao servidor...";
+      modalProgressDisplay.textContent = "Conectando ao servidor..."; // Atualiza o texto do modal
+
+      startProgressStreamAndSubmit();
+    });
+
+    function startProgressStreamAndSubmit() {
+      // 1. Fecha conexão anterior se existir
+      if (evtSource) {
+        evtSource.close();
+      }
+
+      // 2. Abre a conexão SSE
+      evtSource = new EventSource("{{ url_for('main.progress_stream') }}");
+
+      // Quando a conexão abre, submetemos o formulário POST real
+      evtSource.onopen = function () {
+        console.log("SSE Conectado. Enviando formulário...");
+        progressDisplay.textContent = "Iniciando processamento no servidor...";
+        modalProgressDisplay.textContent = "Iniciando processamento no servidor..."; // Atualiza o texto do modal
+        form.submit();
+      };
+
+      // 3. Listener de mensagens do backend
+      evtSource.onmessage = function (event) {
+        const data = event.data;
+
+        // Sanitização básica da string (remove aspas extras se houver)
+        const msg = data.replace(/^"|"$/g, '');
+        const msgLower = msg.toLowerCase();
+
+        // --- CASO 1: Progresso Numérico (ex: "5/10") ---
+        if (msg.includes('/')) {
+          const parts = msg.split('/');
+          // Verifica se é formato número/número
+          if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+            const curr = Number(parts[0]);
+            const total = Number(parts[1]);
+
+            if (total > 0) {
+              const percent = Math.round((curr / total) * 100);
+              progressBar.style.width = percent + '%';
+              progressBar.setAttribute('aria-valuenow', percent);
+              progressBar.textContent = percent + '%';
+              progressBar.classList.remove('bg-info', 'bg-success', 'bg-danger');
+              progressDisplay.textContent = "Convertendo página " + curr + " de " + total;
+              modalProgressDisplay.textContent = "Convertendo página " + curr + " de " + total + " (" + percent + "%)"; // Atualiza o texto do modal
+            }
+          } else {
+            // Caso tenha barra mas não seja número (texto genérico)
+            progressDisplay.textContent = msg;
+            modalProgressDisplay.textContent = msg; // Atualiza o texto do modal
+          }
+        }
+
+        // --- CASO 2: Consulta ao Banco de Dados (NOVO) ---
+        // Detecta palavras-chave enviadas pelo backend durante a fase de banco
+        else if (msgLower.includes('consultando') || msgLower.includes('banco')) {
+          // Mantém a barra cheia e animada para mostrar atividade indeterminada
+          progressBar.style.width = '100%';
+          progressBar.setAttribute('aria-valuenow', 100);
+          progressBar.classList.add('progress-bar-striped', 'progress-bar-animated', 'bg-info');
+          progressBar.classList.remove('bg-success');
+
+          progressBar.textContent = 'Consultando BD...';
+          progressDisplay.innerHTML = '<span class="text-info"><i class="fas fa-database"></i> ' + msg + '</span>';
+          modalProgressDisplay.innerHTML = '<span class="text-info"><i class="fas fa-database"></i> ' + msg + '</span>'; // Atualiza o texto do modal
+        }
+
+        // --- CASO 3: Conclusão ---
+        else if (msgLower.includes('concluído') || msgLower.includes('concluido')) {
+          // A barra fica verde
+          progressBar.style.width = '100%';
+          progressBar.classList.remove('progress-bar-striped', 'progress-bar-animated', 'bg-info');
+          progressBar.classList.add('bg-success');
+          progressBar.textContent = 'Sucesso!';
+
+          progressDisplay.textContent = "Status: " + msg;
+          modalProgressDisplay.textContent = "Status: " + msg; // Atualiza o texto do modal
+
+          // IMPORTANTE: O backend executa "return redirect(...)" ao final do processamento.
+          if (evtSource) {
+            // Fecha o stream. O redirect deve acontecer em breve.
+            evtSource.close();
+          }
+
+          // DESBLOQUEIO: Oculta o overlay, pois o redirect está iminente.
+          // Um pequeno delay ajuda na transição visual.
+          //setTimeout(hideBlocker, 500); // 0.5s de delay
+        }
+
+        // --- CASO 4: Erro ---
+        else if (msgLower.includes('erro') || msgLower.includes('error')) {
+          progressBar.classList.remove('progress-bar-animated');
+          progressBar.classList.add('bg-danger');
+          progressBar.textContent = 'FALHA';
+          progressDisplay.innerHTML = '<span class="text-danger fw-bold">' + msg + '</span>';
+          modalProgressDisplay.innerHTML = '<span class="text-danger fw-bold">' + msg + '</span>'; // Atualiza o texto do modal
+
+          startButton.disabled = false;
+          startButton.innerHTML = '<i class="fas fa-play"></i> Tentar Novamente';
+          evtSource.close();
+
+          // DESBLOQUEIO: Oculta o overlay em caso de falha.
+          setTimeout(hideBlocker, 2000); // Exibe o erro por 2s no modal e depois fecha
+        }
+
+        // --- CASO 5: Outros Status Texto ---
+        else {
+          progressDisplay.textContent = msg;
+          modalProgressDisplay.textContent = msg; // Atualiza o texto do modal
+        }
+      };
+
+      evtSource.onerror = function () {
+        console.log("Stream SSE fechado ou erro de conexão.");
+
+        // Não mostramos erro visual no modal se a barra já estiver em 100% (provável redirect ocorrendo)
+        if (progressBar.getAttribute('aria-valuenow') != '100') {
+          // Se caiu no meio do processo real
+          // progressDisplay.textContent = "Conexão com status perdida. Aguardando resposta do servidor...";
+          // modalProgressDisplay.textContent = "Conexão com status perdida. Aguardando resposta do servidor..."; // Atualiza o texto do modal
+        }
+      };
+    }
+
+  });
+</script>
+{% endblock %}

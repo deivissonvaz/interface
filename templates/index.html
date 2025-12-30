@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="px-5">
+  <h1 class="mt-3"> Processador de Autorizações </h1>
+
+  <hr>
+
+  <h2>Status do Projeto Atual</h2>
+  <div class="card mb-4 shadow-sm">
+    <div class="card-header bg-primary text-white">
+      <h5> Detalhes do Projeto </h5>
+    </div>
+    <ul class="list-group list-group-flush">
+      <li class="list-group-item list-group-item-light">
+        <strong>ID do Projeto:</strong> {{ project_id }}
+      </li>
+      <li class="list-group-item list-group-item-light">
+        <strong>Diretório Base:</strong> {{ project_root }}
+      </li>
+      <li class="list-group-item">
+        <strong>Nome do Projeto: </strong>{{ metadata.project_name }}
+      </li>
+      <li class="list-group-item">
+        <strong>Status: </strong>{{ metadata.status }}
+      </li>
+      <li class="list-group-item">
+        <strong>NUP/SEI do Processo: </strong> {{ metadata.nup_sei }}
+      </li>
+      <li class="list-group-item">
+        <strong>CNPJ: </strong>{{ metadata.cnpj }}
+      </li>
+      <li class="list-group-item">
+        <strong>Razão Social:</strong>
+        {{ metadata.razao_social }}
+      </li>
+      <li class="list-group-item list-group-item-secondary">
+        <strong>Criado em: </strong>{{ metadata.criado_em }}
+      </li>
+    </ul>
+  </div>
+  <hr>
+  <hr>
+
+  <h2>Status dos Dados</h2>
+  <div class="row">
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-info text-white">
+          <h5> Input</h5>
+        </div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item">
+            <strong>PDFs de Processo:</strong>
+            <span class="badge {{ 'bg-success' if pdf_input_selected else 'bg-secondary' }}">
+              {{ 'Carregados' if pdf_input_selected else 'Não Carregados' }}
+            </span>
+            {% if not pdf_input_selected %}
+            <a href="{{ url_for('main.importar_processo') }}" class="btn btn-sm btn-outline-info float-end">Carregar</a>
+            {% endif %}
+          </li>
+          <li class="list-group-item">
+            <strong>Ofício (Referência):</strong>
+            <span class="badge {{ 'bg-success' if oficio_selected else 'bg-danger' }}">
+              {{ 'Selecionado' if oficio_selected else 'Não Selecionado' }}
+            </span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-warning">
+          <h5> Output & Processamento</h5>
+        </div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item">
+            <strong>Páginas extraídas:</strong>
+            <span class="badge bg-primary float-end">{{ images_count }} páginas</span>
+            <code>{{ images_dir }}</code>
+          </li>
+          <li class="list-group-item">
+            <strong>Mapeamento CSV:</strong>
+            <span class="badge {{ 'bg-success' if mapping_exists else 'bg-secondary' }} float-end">
+              {{ 'OK' if mapping_exists else 'Falta Conversão' }}
+            </span>
+          </li>
+
+        </ul>
+      </div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item">
+          <strong>Páginas extraídas:</strong>
+          <span class="badge bg-primary float-end">{{ images_count }} páginas</span>
+          <br>
+          <code>{{ images_dir }}</code>
+        </li>
+        <li class="list-group-item">
+          <strong>Mapeamento CSV:</strong>
+          <span class="badge {{ 'bg-success' if mapping_exists else 'bg-secondary' }} float-end">
+            {{ 'OK' if mapping_exists else 'Falta Conversão' }}
+          </span>
+        </li>
+
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

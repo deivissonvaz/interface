@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Processador de Autorizações - PFPB</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+    crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}" />
+  <style>
+    /* Scrollbars sutis e compactas em todo o sistema */
+    html,
+    body,
+    div[style*="overflow"],
+    .overflow-auto,
+    .table-responsive {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(0, 0, 0, 0.3) transparent;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar,
+    div[style*="overflow"]::-webkit-scrollbar,
+    .overflow-auto::-webkit-scrollbar,
+    .table-responsive::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    html::-webkit-scrollbar-track,
+    body::-webkit-scrollbar-track,
+    div[style*="overflow"]::-webkit-scrollbar-track,
+    .overflow-auto::-webkit-scrollbar-track,
+    .table-responsive::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    html::-webkit-scrollbar-thumb,
+    body::-webkit-scrollbar-thumb,
+    div[style*="overflow"]::-webkit-scrollbar-thumb,
+    .overflow-auto::-webkit-scrollbar-thumb,
+    .table-responsive::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 3px;
+    }
+
+    html::-webkit-scrollbar-thumb:hover,
+    body::-webkit-scrollbar-thumb:hover,
+    div[style*="overflow"]::-webkit-scrollbar-thumb:hover,
+    .overflow-auto::-webkit-scrollbar-thumb:hover,
+    .table-responsive::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 0, 0, 0.5);
+    }
+
+    /* ... Seus estilos ... */
+    .top-menu {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1030;
+      background: #fff;
+      border-bottom: 1px solid #ddd;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, .04);
+    }
+
+    body {
+      padding-top: 56px;
+      background-color: #f8f9fa;
+      /* Fundo levemente cinza */
+    }
+
+    .crop-card img {
+      max-width: 240px;
+      height: auto;
+      display: block;
+      margin: auto;
+    }
+
+    /* deivisson
+    .dropdown-menu {
+      padding: 10px 0;
+      min-width: 250px;
+    } */
+
+    .dropdown-menu {
+      padding: 15px;
+      width: 350px;
+    }
+
+
+    .navbar-nav .nav-link {
+      font-weight: 500;
+    }
+
+    .project-id {
+      font-size: 0.8em;
+      color: #6c757d;
+      padding-left: 1rem;
+    }
+
+    .alert-flash {
+      margin-top: 1rem;
+      margin-bottom: 0;
+    }
+
+    /* Ajuste para alinhar o texto do usuário no menu */
+    .navbar-text.user-status {
+      font-size: 0.95rem;
+      color: #343a40;
+      white-space: nowrap;
+    }
+  </style>
+
+  {# Bloco para CSS adicional, se necessário #}
+  {% block head_css %}{% endblock %}
+</head>
+
+<body>
+  <header class="top-menu" role="navigation">
+    <nav class="navbar navbar-expand-lg navbar-light bg-light">
+      <div class="container-fluid">
+
+        <a class="navbar-brand me-4" href="{{ url_for('main.index') }}">
+          <i class="fa-solid fa-laptop-code me-1"></i> Início
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu"
+          aria-controls="navMenu" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navMenu">
+
+          {# 1. BLOCO PRINCIPAL DE NAVEGAÇÃO (ESQUERDA) - GERAL #}
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+
+            {# Funcionalidades visíveis APENAS se estiver logado #}
+            {% if current_user.is_authenticated %}
+
+            {# Menu Projeto #}
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle" href="#" id="projectMenu" role="button" data-bs-toggle="dropdown"
+                aria-expanded="false">
+                <i class="fa-solid fa-project-diagram me-1"></i> Projeto
+              </a>
+              <ul class="dropdown-menu" aria-labelledby="projectMenu">
+                <li><a class="dropdown-item" href="{{ url_for('main.new_project') }}"><i
+                      class="fa-solid fa-plus me-2"></i> <b>Novo Projeto</b></a></li>
+                <li>
+                  <hr class="dropdown-divider">
+                </li>
+                <li><a class="dropdown-item" href="{{ url_for('main.show_save_project_options') }}"><i
+                      class="fa-solid fa-save me-2"></i> Salvar Projeto (.zip)</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('main.load_project_zip') }}"><i
+                      class="fa-solid fa-file-import me-2"></i> Carregar Projeto (.zip)</a></li>
+                <li>
+                  <hr class="dropdown-divider">
+                </li>
+                <li><a class="dropdown-item" href="{{ url_for('main.list_projects') }}"><i
+                      class="fa-solid fa-folder-open me-2"></i> Abrir Projeto Existente</a></li>
+              </ul>
+            </li>
+
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('main.importar_processo') }}">
+                <i class="fa-solid fa-file-upload me-1"></i> Importar Processo
+              </a>
+            </li>
+
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('main.view_authorizations') }}">
+                <i class="fa-solid fa-eye me-1"></i> Visualizar Autorizações
+              </a>
+            </li>
+
+            {# NOVO: Menu Relatórios #}
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle" href="#" id="reportsMenu" role="button" data-bs-toggle="dropdown"
+                aria-expanded="false">
+                <i class="fa-solid fa-chart-bar me-1"></i> Relatórios
+              </a>
+              <ul class="dropdown-menu dropdown-menu-start" aria-labelledby="reportsMenu">
+
+                {# Opção 1: Gerar Planilha de Ocorrências com Input de Nome #}
+                <li class="px-3 py-2">
+                  <h6 class="dropdown-header d-flex align-items-center mb-1 p-0">
+                    <i class="fa-solid fa-file-excel me-2"></i> Gerar Planilha de Ocorrências
+                  </h6>
+                  <form action="{{ url_for('main.gerar_planilha_ocorrencias') }}" method="GET" class="d-flex align-items-center">
+                    <input type="text" name="nome_arquivo" class="form-control form-control-sm me-2"
+                           placeholder="Nome do Arquivo (Ex: Mensal_Dezembro)" required>
+                    <button type="submit" class="btn btn-primary btn-sm" aria-label="Gerar e Baixar Planilha">
+                      <i class="fa-solid fa-download"></i>
+                    </button>
+                  </form>
+                </li>
+
+                <li>
+                  <hr class="dropdown-divider">
+                </li>
+
+                {# Opção 2: Gerar Ofício de Solicitação de Esclarecimento (Link em Nova Guia) #}
+                    <li>
+                      <a class="dropdown-item"
+                         href="{{ url_for('main.gerar_oficio_esclarecimento') }}"
+                         target="_blank"  {# <-- Adicionado para abrir em uma nova guia #}
+                      >
+                        <i class="fa-solid fa-file-alt me-2"></i> Gerar Solicitação de Esclarecimento
+                      </a>
+                    </li>
+
+                  </ul>
+                </li>
+
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle" href="#" id="downloadMenu" role="button" data-bs-toggle="dropdown"
+                aria-expanded="false">
+                <i class="fa-solid fa-download me-1"></i> Downloads
+              </a>
+              <ul class="dropdown-menu" aria-labelledby="downloadMenu">
+                <li><a class="dropdown-item" href="{{ url_for('main.download_oficio_autorizacoes') }}">Autorizações do
+                    Ofício (CSV)</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('main.download_imagens_zip') }}">Imagens Convertidas
+                    (.zip)</a></li>
+              </ul>
+            </li>
+
+            {# MENU DE ADMINISTRAÇÃO: Visível SOMENTE se for administrador #}
+            {% if current_user.is_admin %}
+            <li class="nav-item dropdown ms-2">
+              <a class="nav-link dropdown-toggle text-danger" href="#" id="adminMenu" role="button"
+                data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fa-solid fa-user-shield me-1"></i> Admin
+              </a>
+              <ul class="dropdown-menu" aria-labelledby="adminMenu">
+                <li>
+                  <a class="dropdown-item" href="{{ url_for('auth.manage_users') }}">
+                    <i class="fa-solid fa-users me-2"></i> Gerenciar Usuários
+                  </a>
+                </li>
+                <li>
+                  <hr class="dropdown-divider">
+                </li>
+                {# LINK ADICIONADO: Acesso ao Log de Auditoria #}
+                <li>
+                  <a class="dropdown-item" href="{{ url_for('admin.view_logs') }}">
+                    <i class="fa-solid fa-history me-2"></i> Log de Auditoria
+                  </a>
+                </li>
+              </ul>
+            </li>
+            {% endif %}
+
+            {% endif %}
+          </ul>
+
+          {# 2. BLOCO DE AUTENTICAÇÃO E STATUS (DIREITA) #}
+          <ul class="navbar-nav mb-2 mb-lg-0">
+            {% if current_user.is_authenticated %}
+            {# Usuário Logado: Dropdown de Perfil #}
+            <li class="nav-item dropdown me-3 d-flex align-items-center">
+              <a class="nav-link dropdown-toggle user-status" href="#" id="userMenu" role="button"
+                data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fa-solid fa-user-check me-1 text-success"></i>
+                <strong class="text-primary">{{ current_user.nome_completo or current_user.email }}</strong>
+              </a>
+              <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userMenu">
+                <li>
+                  <a class="dropdown-item" href="{{ url_for('auth.change_password') }}">
+                    <i class="fa-solid fa-key me-2"></i> Mudar Senha
+                  </a>
+                </li>
+                <li>
+                  <hr class="dropdown-divider">
+                </li>
+                <li>
+                  <a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}">
+                    <i class="fa-solid fa-sign-out-alt me-2"></i> Sair
+                  </a>
+                </li>
+              </ul>
+            </li>
+            {% else %}
+            {# Usuário Deslogado: Botão Entrar #}
+            <li class="nav-item">
+              <a class="nav-link btn btn-primary btn-sm text-white" href="{{ url_for('auth.login') }}"
+                aria-label="Entrar no sistema">
+                <i class="fa-solid fa-sign-in-alt me-1"></i> Entrar
+              </a>
+            </li>
+            {% endif %}
+          </ul>
+
+          {# 3. BLOCO DE STATUS DO PROJETO (EXTREMA DIREITA) #}
+          <div class="navbar-text project-id ms-3">
+            {% if session.project_id %}
+            <i class="fa-solid fa-hashtag me-1"></i> Projeto Ativo: <strong>{{ session.project_id[:8] }}...</strong>
+            {% else %}
+            <i class="fa-solid fa-circle-xmark me-1"></i> Nenhum projeto ativo
+            {% endif %}
+          </div>
+
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <div class="mt-3 mx-3 w-100">
+    {# Bloco de Mensagens Flash #}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="alert-flash" role="alert" aria-live="assertive" aria-atomic="true">
+      {% for category, message in messages %}
+      {# Mapeia categorias do Flask para classes Bootstrap #}
+      {% set alert_class = category if category not in ['message', 'error', 'info', 'warning', 'danger'] else ('success'
+      if category == 'message' else category) %}
+      <div class="alert alert-{{ alert_class }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar Alerta"></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {# Bloco para o conteúdo específico de cada página #}
+    {% block content %}{% endblock %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
+      crossorigin="anonymous"></script>
+    {# Bloco para scripts adicionais #}
+    {% block scripts %}
+    <script>
+        // Função para fechar os alertas após um tempo
+        document.addEventListener('DOMContentLoaded', function() {
+            // Seleciona todos os elementos com a classe 'alert' dentro do container 'alert-flash'
+            const alertDivs = document.querySelectorAll('.alert-flash .alert');
+
+            // Tempo em milissegundos (ex: 3000 ms = 3 segundos)
+            const displayTime = 3000;
+
+            alertDivs.forEach(alertDiv => {
+                // Usa o Bootstrap Collapse API para esconder o alerta com animação (fade)
+                setTimeout(() => {
+                    const bootstrapAlert = bootstrap.Alert.getInstance(alertDiv);
+
+                    // Se for um alerta controlável (não crítico, como sucesso ou informação)
+                    // Usamos a função close() do Bootstrap para iniciar o fade out
+                    if (bootstrapAlert) {
+                        bootstrapAlert.close();
+                    } else {
+                        // Se não for um alerta inicializado pelo JS do Bootstrap, remove diretamente
+                        alertDiv.remove();
+                    }
+
+                }, displayTime);
+
+                // Opcional: Para alertas mais críticos (como 'danger' ou 'error'),
+                // você pode definir um tempo de exibição maior ou não auto-fechar.
+                // Aqui, estamos aplicando o mesmo tempo para todos.
+            });
+        });
+    </script>
+    {% endblock %}
+
+</body>
+
+</html>

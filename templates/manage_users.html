@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2 class="mb-4">Gerenciar Usuários</h2>
+
+<div class="row">
+    {# COLUNA ESQUERDA: REGISTRO DE NOVO USUÁRIO #}
+    <div class="col-lg-5">
+        <h3>Registrar Novo Usuário</h3>
+
+        {# CORREÇÃO: Usando a tag HTML <form> e as classes CSS do Bootstrap 'form-' #}
+        <form method="POST">
+            {{ reg_form.hidden_tag() }}
+
+            <div class="mb-3">
+                {{ reg_form.nome_completo.label(class="form-label") }}
+                {{ reg_form.nome_completo(class="form-control") }}
+                {% for error in reg_form.nome_completo.errors %}
+                    <span class="text-danger">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="mb-3">
+                {{ reg_form.email.label(class="form-label") }}
+                {{ reg_form.email(class="form-control") }}
+                {% for error in reg_form.email.errors %}
+                    <span class="text-danger">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="mb-3">
+                {{ reg_form.password.label(class="form-label") }}
+                {{ reg_form.password(class="form-control") }}
+                {% for error in reg_form.password.errors %}
+                    <span class="text-danger">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="mb-3">
+                {{ reg_form.password2.label(class="form-label") }}
+                {{ reg_form.password2(class="form-control") }}
+                {% for error in reg_form.password2.errors %}
+                    <span class="text-danger">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="mb-3">
+                {{ reg_form.role_id.label(class="form-label") }}
+                {{ reg_form.role_id(class="form-select") }}
+                {% for error in reg_form.role_id.errors %}
+                    <span class="text-danger">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            {{ reg_form.submit(class="btn btn-primary") }}
+        </form>
+    </div>
+
+    {# COLUNA DIREITA: LISTA DE USUÁRIOS E AÇÕES #}
+    <div class="col-lg-7">
+        <h3>Lista de Usuários</h3>
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th>E-mail</th>
+                        <th>Nome Completo</th>
+                        <th>Perfil</th>
+                        <th class="text-center">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ user.email }}</td>
+                        <td>{{ user.nome_completo }}</td>
+                        <td>{{ user.role.name.capitalize() }}</td>
+                        <td class="text-center">
+
+                            {# Botão de Exclusão com Modal - Não aparece para o próprio usuário #}
+                            {% if user.id != current_user.id %}
+
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-outline-danger"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#deleteModal"
+                                    data-user-id="{{ user.id }}"
+                                    data-user-email="{{ user.email }}">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+
+                            {% else %}
+                                <span class="badge text-bg-secondary">Você</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{# ------------------------------------------------------------------------- #}
+{# MODAL DE CONFIRMAÇÃO DE EXCLUSÃO #}
+{# ------------------------------------------------------------------------- #}
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteModalLabel">Confirmação de Exclusão</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Tem certeza de que deseja excluir o usuário <strong id="modal-user-email"></strong>?
+                Essa ação é irreversível.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+
+                {# O FORMULÁRIO COM O MÉTODO POST SERÁ SUBMETIDO #}
+                <form id="deleteUserForm" method="POST" action="">
+                    <button type="submit" class="btn btn-danger">Excluir</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+
+{# ------------------------------------------------------------------------- #}
+{# BLOCO DE SCRIPTS PARA O MODAL (DEVE ESTAR FORA DO block content) #}
+{# ------------------------------------------------------------------------- #}
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const deleteModal = document.getElementById('deleteModal');
+        const deleteUserForm = document.getElementById('deleteUserForm');
+        const modalUserEmail = document.getElementById('modal-user-email');
+
+        if (deleteModal) {
+            deleteModal.addEventListener('show.bs.modal', function (event) {
+                // Botão que disparou o modal
+                const button = event.relatedTarget;
+
+                // Extrai as informações dos atributos data-* do botão
+                const userId = button.getAttribute('data-user-id');
+                const userEmail = button.getAttribute('data-user-email');
+
+                // Atualiza o texto de confirmação no corpo do modal
+                modalUserEmail.textContent = userEmail;
+
+                // CORREÇÃO CRÍTICA: Usa '1' como valor placeholder, que é um inteiro válido.
+                // Isso evita o ValueError do Jinja/Werkzeug.
+                const baseUrl = "{{ url_for('auth.delete_user', user_id=1) }}";
+
+                // Substitui o placeholder '1' pelo ID do usuário
+                const deleteUrl = baseUrl.replace('/1', '/' + userId);
+
+                deleteUserForm.action = deleteUrl;
+            });
+        }
+    });
+</script>
+{% endblock %}
